@@ -61,6 +61,9 @@ alias flush-redis="redis-cli FLUSHALL"
 alias code='open -a "/Applications/Visual Studio Code.app" "`pwd`"'
 alias code-insiders='open -a "/Applications/Visual Studio Code - Insiders.app" "`pwd`"'
 
+# Agent session analysis
+alias rungraph='RUNGRAPH_CLAUDE_PROJECTS=$HOME/.ccs/shared/context-groups/mg/projects pnpm dlx rungraph'
+
 # Better versions of some unix utilities
 alias cat='bat'
 alias ls='eza'
