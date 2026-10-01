@@ -63,6 +63,8 @@ alias code-insiders='open -a "/Applications/Visual Studio Code - Insiders.app" "
 
 # Agent session analysis
 alias rungraph='RUNGRAPH_CLAUDE_PROJECTS=$HOME/.ccs/shared/context-groups/mg/projects pnpm dlx rungraph'
+# single quotes: the token is read from 1Password on each call, not at shell startup
+alias backpass='CLAUDE_CODE_EXECUTABLE=$HOME/.local/bin/claude CLAUDE_CONFIG_DIR=$HOME/.ccs/shared/context-groups/mg CLAUDE_CODE_OAUTH_TOKEN="$(op read --account my.1password.com "op://BNM/m77u5sdycpnrfppawnrg7c6hju/notesPlain")" command backpass --analysis-agent claude --analysis-model claude-sonnet-5-5 --analysis-effort medium --synthesis-agent claude --synthesis-model claude-opus-5-5 --synthesis-effort high'
 
 # Better versions of some unix utilities
 alias cat='bat'
