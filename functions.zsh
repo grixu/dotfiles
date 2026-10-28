@@ -130,6 +130,10 @@ ccw() {
     _cc_launch_session "work" "_cc_ccs_jev work --dangerously-skip-permissions" "$@"
 }
 
+ccw2() {
+    _cc_launch_session "work2" "_cc_ccs_jev work2 --dangerously-skip-permissions" "$@"
+}
+
 ccp() {
     _cc_launch_session "priv" "_cc_ccs_jev personal --dangerously-skip-permissions" "$@"
 }
