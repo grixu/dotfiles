@@ -146,6 +146,10 @@ ccz() {
     _cc_launch_session "zai" "ccs zai --dangerously-skip-permissions" "$@"
 }
 
+cx() {
+    _cc_launch_session "cx" "codex --yolo" "$@"
+}
+
 # ---------------------------------------------------------
 # Szybkie podłączanie do istniejących sesji tmux
 # ---------------------------------------------------------
