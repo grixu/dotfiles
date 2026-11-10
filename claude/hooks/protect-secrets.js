@@ -45,6 +45,7 @@ const SENSITIVE_FILES = [
   { level: 'critical', id: 'pem-key',            regex: /\.pem$/i,                                       reason: 'PEM key file' },
   { level: 'critical', id: 'key-file',           regex: /\.key$/i,                                       reason: 'Key file' },
   { level: 'critical', id: 'p12-key',            regex: /\.(p12|pfx)$/i,                                 reason: 'PKCS12 key file' },
+  { level: 'critical', id: 'shell-secrets',      regex: /(?:^|\/)secrets?\.(sh|zsh|bash)$/i,             reason: 'Shell secrets file exports plaintext tokens' },
 
   // HIGH
   { level: 'high', id: 'credentials-json',       regex: /(?:^|\/)credentials\.json$/i,                   reason: 'Credentials file' },
@@ -75,6 +76,8 @@ const BASH_PATTERNS = [
   // CRITICAL
   { level: 'critical', id: 'cat-env',            regex: /\b(cat|less|head|tail|more|bat|view)\s+[^|;]*\.env\b/i,           reason: 'Reading .env file exposes secrets' },
   { level: 'critical', id: 'cat-ssh-key',        regex: /\b(cat|less|head|tail|more|bat)\s+[^|;]*(id_rsa|id_ed25519|id_ecdsa|id_dsa|\.pem|\.key)\b/i, reason: 'Reading private key' },
+  // Any command naming the file is blocked, not just readers: grep, sed, awk, cp or source would all expose it.
+  { level: 'critical', id: 'shell-secrets-cmd',  regex: /\bsecrets?\.(sh|zsh|bash)\b/i,                                    reason: 'Command touches the shell secrets file' },
   { level: 'critical', id: 'cat-aws-creds',      regex: /\b(cat|less|head|tail|more)\s+[^|;]*\.aws\/credentials/i,         reason: 'Reading AWS credentials' },
 
   // HIGH - Environment exposure
