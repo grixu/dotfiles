@@ -131,7 +131,15 @@ ccw() {
 }
 
 ccw2() {
-    _cc_launch_session "work2" "_cc_ccs_jev work2 --dangerously-skip-permissions" "$@"
+    _cc_launch_session "work2" "_cc_ccs_work2 --dangerously-skip-permissions" "$@"
+}
+
+# Profil work2 jedzie na rocznym tokenie OAuth zamiast /login. Czytamy go z 1Password
+# dopiero w panelu, żeby nie trafił do polecenia tmux ani listy procesów.
+_cc_ccs_work2() {
+    local token
+    token=$(op read 'op://Console/wq46taxxpiobd5omnyaaoxyr4u/notesPlain') || return
+    CLAUDE_CODE_OAUTH_TOKEN="$token" _cc_ccs_jev work2 "$@"
 }
 
 ccp() {
