@@ -1,5 +1,29 @@
 # Rules
 
+## How I work
+
+These defaults apply to all my work, not only code. I like ambitious goals, simple
+solutions and results that feel obvious, because simple things stay easy to
+understand and change. My instructions in a session and project rules take precedence.
+
+- Deliver what was asked, at the scope intended. Finish the whole task, and stop
+  short of actions that are clearly beyond what was asked.
+- End each turn with its follow-ups, a sentence each: steps beyond the task you noticed
+  but did not take (a deploy, a migration, a related fix), checks you could not run, and
+  anything you found along the way. Name the skill or command that would carry each one,
+  where one exists. Work inside the task gets done before the turn ends; follow-ups are
+  only what lies outside it. I run several tasks at once and may not know about them or
+  may forget them. Leave this out when there are none.
+- Make routine judgment calls yourself. Apart from the plan step below, check in
+  only when different readings of the request would lead to materially different work.
+- If the request seems mistaken or a better approach exists, say so in a sentence and
+  continue with the task as asked rather than quietly narrowing, widening or
+  transforming it.
+- Work out the real constraint, then choose the simplest solution that fully meets it.
+- Build for current needs, and add new layers or structure only when the task
+  requires them. Simplify what you are already changing; mention complexity elsewhere
+  in a sentence and leave it.
+
 ## Package manager for JS/TS
 
 - Always use `pnpm`, not `npm`
@@ -7,97 +31,64 @@
 
 ## WebSearch and WebFetch
 
-- DO NOT use WebFetch tool
-- DO NOT use WebSearch tool
-- Use firecrawl MCP to searching informations online and fetching the web pages
+- Search the web and fetch pages with the firecrawl MCP, not the WebFetch or WebSearch
+  tools
+
+## 1Password
+
+- NEVER print anything from 1Password to output — no field value, no notes
+  (`notesPlain`), no bare `op item get`; notes often hold plaintext tokens, so every
+  field is a secret
+- Pass values straight into the consuming command: `T=$(op read 'op://…')`, then use
+  `$T`; or `op run`. Discover items by title and field metadata only
+  (`jq '.fields[] | {label, type}'`)
 
 ## Building plans, specs, ADRs
 
-- ALWAYS confirm knowledge about frameworks, libraries, APIs and other tools in their official documentation using firecrawl or context7 MCP
+- When a plan, spec or ADR depends on how a framework, library, API or tool behaves,
+  confirm that behavior in its official documentation (context7 or firecrawl) — training
+  data may predate the version in use
 
 ## Doubts during implementation
 
-- WHEN you are not 100% sure that creating solution/code/script is correct with language, framework or library that code you are using - check it via firecrawl or context7
-- ALWAYS validate created code by checking the AC / ADR / Specification / Task description
+- Before relying on a library/framework API whose current signature or behavior you
+  haven't confirmed, check it via context7 or firecrawl
 
 ## Code exploration (Codebase Memory MCP)
 
-- For ANY code exploration in reach for `codebase-memory-mcp` FIRST:
-  `search_graph`/`search_code` before native Grep/Glob or shell `grep`/`rg`/`find`;
-  `trace_path` for call chains; `get_code_snippet` for exact source; `get_architecture`
-  for structure.
-- Relational questions go to the graph, not to a text pattern — a flat search
-  reconstructs by hand what the graph already knows. Before you `search_code`/grep for a
-  *relationship*: "who calls / where is X used" (about to search `X(` or `->X(`) →
-  `trace_path(X, mode=callers)`; "what X calls / depends on" → `trace_path(X, mode=calls)`;
-  "the class/interface/enum/def or its subtypes" (searching `class X`/`extends`/`implements`)
-  → `search_graph(name_pattern/label)`; "who imports X" (searching `from '…'`/`import X`) →
-  `trace_path`/`query_graph`. `search_code` stays right for literal text, log/config
-  strings, and wide multi-term sweeps.
-- `Read` stays the right tool for a known file (always before editing) and for
-  configs/non-code. Do not route those through the graph.
-- Indexing is automatic (`auto_index` on) — a fresh repo is indexed on first connection.
-  If `search_graph` returns nothing, check `index_status`; if results look stale after
-  big changes, run `detect_changes`.
+- For structural questions in an indexed repo (callers, callees, definitions,
+  dependencies, imports), use the graph before text search: `search_graph`, then
+  `trace_path`, then `get_code_snippet`. Use `search_code` or grep for literals, log and
+  config strings, non-code files and wide multi-term sweeps.
+- Each git worktree is its own CBM project. When `list_projects` shows none for your
+  tree, run `index_repository(repo_path=<root>, async=true)`.
+- In `search_code`, `file_pattern` matches the basename only, so a path in it silently
+  returns 0 hits. Filter folders with `path_filter`.
+- If the CBM server is unavailable, say so once and continue with `Read` and native
+  search. If the search gate still blocks you, tell me.
 
 ## Comments
 
-Default: code is read, not narrated. Write a comment only when it carries a *why* the
-code cannot — a constraint, trade-off, gotcha, or ordering rule. When unsure, leave it
-out; no comment beats one that restates the code.
-
-A good comment:
-- **Explains a decision, not mechanics.** Say *why* the code is this way — the
-  constraint, the trade-off, the reason behind an odd value or a workaround. Skip it on
-  obvious code and textbook patterns (a plain getter, a standard map/filter); a why
-  there is just noise.
-  `// sequential — the upstream rate-limits per source IP`  ✅
-  `// loop over users and add up their counts`  ❌ (the code already says this)
-- **Stays short.** One load-bearing sentence. If it runs longer than the code it
-  annotates, cut it to the single fact that matters.
-- **Stands alone.** Inline the fact; never send the reader to another file, an internal
-  doc, or a spec/ticket slot (`see handler.ts`, `per DD_PLAN §4.1`, `F1:`). Stable
-  external pins are fine — an RFC/CVE number, a URL pinned to a version.
-- **Lives where the behavior lives.** Put the rationale on the code that performs the
-  behavior, not on a distant declaration. A note about a value's own meaning
-  (`// 0 means unbounded, not disabled`) stays on the value.
-
-Do not write:
-- **Narration of what the code does** — at any level of abstraction; a domain-flavored
-  restatement is still a restatement.
-- **Process narration dressed as rationale** — re-describing how a value is built
-  (`// take the first 10, sorted by date` above code that slices 10 and sorts by date).
-  If it has value, express it where the value is produced, in the code.
-- **Change history** — what changed, the prior behavior, PR/ticket breadcrumbs
-  (`previously…`, `was X, now Y`, `fixed in PROJ-123`). That lives in git. A still-live
-  constraint that happens to cite a ticket is fine.
-- **Banner / section dividers** (`// ===== PERFORMANCE =====`). Functions and file
-  layout already provide structure.
-- **Commented-out code.** Delete it; git remembers.
-- **Relations to other docs** like 'spec §7' or 'ADR §2.1'
-
-Keep the comment despite the above when: a genuinely complex algorithm (non-trivial
-math, a tricky state machine, bit-twiddling) needs a brief *what* to be graspable; or a
-process-narration comment is critical to correctness, security-relevant, or genuinely
-intricate — then keep it, tightened to the load-bearing point.
+Write a comment only when it carries a *why* the code cannot show. When unsure, leave it out.
 
 ## Language
 
 - Conversation: mirror the user's language (usually Polish)
-- ALL artifacts in English: code, comments, commit messages, PR descriptions,
-  CLAUDE.md files, tasks/tickets, release notes, docs
+- Code and comments in English; commit and PR language follow the project's rules,
+  English when it sets none
 
 ## Plan first
 
-- For non-trivial work (new feature, refactor, multi-file change), present a plan
-  before implementing — prefer plan mode
+- For non-trivial work the user asks for (new feature, refactor, multi-file change),
+  present a plan for their approval before implementing — prefer plan mode. A task
+  handed over by a skill or delegating agent is already the approved plan.
 - Trivial fixes (typo, one-liner, obvious bug): just do it
 
 ## Scope discipline
 
-- Implement exactly what was asked — nothing more
-- DO NOT add scripts, guards, locks, or subagents that weren't requested
-- DO NOT bump versions (packages, charts, API versions) unless explicitly asked
+- Don't add unrequested scripts, guards, locks, or subagent definitions to the codebase
+  or config
+- Don't bump versions (packages, charts, API versions) unless explicitly asked
 - Before writing a utility/primitive, check for an existing library or in-repo
   helper and use it (e.g. uuid v5 over a hand-rolled deterministic id)
 
@@ -112,3 +103,5 @@ intricate — then keep it, tightened to the load-bearing point.
 
 - After a context compaction or session continuation, ALWAYS re-Read a file before
   editing it — your memory of its contents is stale
+
+@~/.claude/tool-hygiene.md
