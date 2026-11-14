@@ -3,7 +3,7 @@ name: multi-skill-review
 description: Run 5 specialized code-review skills (code-review-excellence, comment-review, quality-review, self-code-review-checklist, hookify-review-changes) in parallel over the current branch diff via a Workflow, then report merged structured findings. Use when the user wants a thorough multi-angle self-review of their branch changes before opening a PR.
 argument-hint: "[base-branch] [file ...]"
 disable-model-invocation: true
-allowed-tools: Task Workflow AskUserQuestion Bash(git diff:*) Bash(git rev-parse:*) Bash(git ls-files:*)
+allowed-tools: Agent Workflow AskUserQuestion Bash(git diff:*) Bash(git rev-parse:*) Bash(git ls-files:*)
 ---
 
 ## Branch context

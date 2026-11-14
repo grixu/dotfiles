@@ -3,7 +3,7 @@ name: multi-skill-review-ocr
 description: Run the 5-dimension multi-skill review over the current branch diff via a Workflow, then write the findings to a JSON file in OpenCodeReview format (status/summary/comments) for apples-to-apples comparison against an OpenCodeReview run. Use when the user wants to benchmark their multi-skill review against OpenCodeReview, or asks for review output in OCR format.
 argument-hint: "[base-branch] [out.json] [file ...]"
 disable-model-invocation: true
-allowed-tools: Task Workflow Write Bash(git diff:*) Bash(git rev-parse:*) Bash(git ls-files:*) Bash(date:*)
+allowed-tools: Agent Workflow Write Bash(git diff:*) Bash(git rev-parse:*) Bash(git ls-files:*) Bash(date:*)
 ---
 
 ## Branch context
