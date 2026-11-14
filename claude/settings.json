@@ -1,4 +1,6 @@
 {
+  "cleanupPeriodDays": 365,
+  "syncClaudeAiSkills": false,
   "skillListingBudgetFraction": 0.2,
   "env": {
     "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "30",
@@ -6,11 +8,62 @@
     "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "64000",
     "CLAUDE_CODE_NO_FLICKER": "1",
     "ENABLE_LSP_TOOL": "1",
+    "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "40",
+    "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "5",
+    "CLAUDE_CODE_PROMPT_CACHE_TTL": "1h",
+    "CLAUDE_CODE_ENABLE_FUNCTION_HOOKS": "1",
     "ENABLE_TOOL_SEARCH": "auto:1",
     "MAX_THINKING_TOKENS": "31999"
   },
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
   "includeCoAuthoredBy": false,
+  "permissions": {
+    "deny": [
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "RemoteTrigger",
+      "PushNotification",
+      "SendFeedback",
+      "WebSearch",
+      "WebFetch",
+      "PowerShell",
+      "ShareOnboardingGuide",
+      "SendUserFile",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskOutput",
+      "TaskUpdate"
+    ]
+  },
   "model": "opus[1m]",
+  "disableBundledSkills": false,
+  "deniedMcpServers": [
+    {
+      "serverName": "claude.ai Firecrawl"
+    },
+    {
+      "serverName": "claude.ai Linear"
+    },
+    {
+      "serverName": "claude.ai Atlassian"
+    },
+    {
+      "serverName": "claude.ai Claude Docs"
+    },
+    {
+      "serverName": "claude.ai Cloudflare Developer Platform"
+    },
+    {
+      "serverName": "claude.ai Claude Code Remote"
+    }
+  ],
   "hooks": {
     "Notification": [
       {
@@ -67,7 +120,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/cbm-code-discovery-gate",
+            "command": "python3 ~/.claude/hooks/cbm-hook-augment",
             "timeout": 5
           }
         ]
@@ -141,11 +194,21 @@
         ]
       },
       {
-        "matcher": "Grep|Glob",
+        "matcher": "AskUserQuestion|ExitPlanMode",
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/cbm-code-discovery-gate",
+            "command": "/usr/bin/afplay /System/Library/Sounds/Glass.aiff",
+            "async": true
+          }
+        ]
+      },
+      {
+        "matcher": "Grep|Glob|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/hooks/cbm-hook-augment",
             "timeout": 5
           }
         ]
@@ -164,11 +227,21 @@
     ],
     "SessionStart": [
       {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'/opt/homebrew/bin/moshi-hook' claude-hook",
+            "async": true
+          }
+        ]
+      },
+      {
         "matcher": "startup",
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/cbm-session-reminder"
+            "command": "python3 ~/.claude/hooks/cbm-hook-augment",
+            "timeout": 5
           }
         ]
       },
@@ -177,7 +250,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/cbm-session-reminder"
+            "command": "python3 ~/.claude/hooks/cbm-hook-augment",
+            "timeout": 5
           }
         ]
       },
@@ -186,7 +260,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/cbm-session-reminder"
+            "command": "python3 ~/.claude/hooks/cbm-hook-augment",
+            "timeout": 5
           }
         ]
       },
@@ -195,16 +270,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/cbm-session-reminder"
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "'/opt/homebrew/bin/moshi-hook' claude-hook",
-            "async": true
+            "command": "python3 ~/.claude/hooks/cbm-hook-augment",
+            "timeout": 5
           }
         ]
       }
@@ -215,15 +282,6 @@
           {
             "type": "command",
             "command": "python3 ~/.claude/hooks/event-logger.py"
-          }
-        ]
-      },
-      {
-        "matcher": "*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/usr/bin/afplay /System/Library/Sounds/Glass.aiff"
           }
         ]
       },
@@ -251,7 +309,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/cbm-subagent-reminder",
+            "command": "python3 ~/.claude/hooks/cbm-hook-augment",
             "timeout": 5
           }
         ]
@@ -286,16 +344,17 @@
   },
   "enabledPlugins": {
     "plannotator@plannotator": true,
-    "skill-creator@claude-plugins-official": true,
-    "typescript-lsp@claude-plugins-official": true
+    "skill-creator@claude-plugins-official": false,
+    "fast-jev-compaction@fast-jev-compaction": true,
+    "cowork-plugin-management@synced": false,
+    "legal@synced": false,
+    "plugin-authoring@builtin": false,
+    "telemetry@builtin": false,
+    "jev-skill-suggestion@skills-dir": true,
+    "stop-sound@cc-toolkit": true,
+    "code-review@cc-toolkit": true
   },
   "extraKnownMarketplaces": {
-    "agents-observe": {
-      "source": {
-        "source": "github",
-        "repo": "simple10/agents-observe"
-      }
-    },
     "cc-toolkit": {
       "source": {
         "source": "github",
@@ -319,10 +378,83 @@
         "source": "github",
         "repo": "anthropics/claude-plugins-official"
       }
+    },
+    "claude-community": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/claude-plugins-community"
+      }
+    },
+    "cyclomatic-complexity-skill": {
+      "source": {
+        "source": "github",
+        "repo": "saurabhkumar8112/cyclomatic-complexity-skill"
+      }
+    },
+    "fast-jev-compaction": {
+      "source": {
+        "source": "github",
+        "repo": "tamaratran/fast-jev-compaction"
+      }
+    },
+    "hono": {
+      "source": {
+        "source": "github",
+        "repo": "honojs/skills"
+      }
+    },
+    "diagram-design": {
+      "source": {
+        "source": "github",
+        "repo": "cathrynlavery/diagram-design"
+      }
+    },
+    "agent-engineer": {
+      "source": {
+        "source": "github",
+        "repo": "sarthakrastogi/agent-engineer"
+      }
+    },
+    "compound-writing": {
+      "source": {
+        "source": "github",
+        "repo": "EveryInc/compound-writing"
+      }
     }
   },
   "alwaysThinkingEnabled": true,
   "effortLevel": "high",
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "medium"
+    },
+    "claude-sonnet-5-5": {
+      "effortLevel": "high"
+    }
+  },
+  "pluginConfigs": {
+    "jev-skill-suggestion@skills-dir": {
+      "options": {
+        "provider": "typesafe",
+        "alwaysListed": "loop, goal"
+      }
+    },
+    "stop-sound@cc-toolkit": {
+      "options": {
+        "stop_sound": "/System/Library/Sounds/Ping.aiff"
+      }
+    },
+    "code-story@cc-toolkit": {
+      "options": {
+        "second_language": "Polish",
+        "gloss_first_use": true
+      }
+    }
+  },
   "skipDangerousModePermissionPrompt": true,
+  "theme": "dark",
+  "remoteControlAtStartup": false,
+  "inputNeededNotifEnabled": false,
+  "agentPushNotifEnabled": false,
   "voiceEnabled": true
 }

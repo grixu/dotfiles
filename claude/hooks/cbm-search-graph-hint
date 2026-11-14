@@ -33,7 +33,7 @@ if re.search(r"\b(class|interface|trait|enum)\s+[A-Z][A-Za-z0-9_]{2,}", pat) or 
 elif re.search(r"\bfrom\s+['\"]", pat) or re.search(r"\b(import|require)\b", pat):
     hint = "trace_path(mode=calls) / query_graph give real dependency edges instead of textual import lines"
 elif re.search(r"[A-Za-z_][A-Za-z0-9_]{3,}\\?\(", pat):
-    hint = "for callers of that symbol trace_path(function_name, mode=callers) is exact; for its definition use search_graph(name_pattern)"
+    hint = "for callers of that symbol trace_path(function_name, direction=\"inbound\") is exact; for its definition use search_graph(name_pattern)"
 
 if not hint:
     sys.exit(0)
