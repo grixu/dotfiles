@@ -243,5 +243,13 @@ ccsync() {
         fi
     done
 
+    # Reported, not copied: a new hook may be one settings.json already calls,
+    # but deciding what belongs in the repo stays manual.
+    local f
+    for f in "$src"/{hooks,rules,workflows}/*(N.); do
+        rel=${f#$src/}
+        [[ -f "$dest/$rel" ]] || echo "Nieśledzone w ~/.claude: $rel"
+    done
+
     git -C "$DOTFILES" status --short claude
 }

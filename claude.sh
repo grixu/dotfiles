@@ -37,11 +37,13 @@ curl -fsSL https://raw.githubusercontent.com/DeusData/codebase-memory-mcp/main/i
 # ---------------------------------------------------------------------------
 
 echo "Copying own config into $CLAUDE_HOME"
-mkdir -p "$CLAUDE_HOME/hooks" "$CLAUDE_HOME/skills" "$CLAUDE_HOME/workflows"
+mkdir -p "$CLAUDE_HOME/hooks" "$CLAUDE_HOME/rules" "$CLAUDE_HOME/skills" "$CLAUDE_HOME/workflows"
 
 cp "$CLAUDE_SRC/CLAUDE.md" "$CLAUDE_HOME/CLAUDE.md"
+cp "$CLAUDE_SRC/tool-hygiene.md" "$CLAUDE_HOME/tool-hygiene.md"
 cp "$CLAUDE_SRC/settings.json" "$CLAUDE_HOME/settings.json"
 cp "$CLAUDE_SRC"/hooks/* "$CLAUDE_HOME/hooks/"
+cp "$CLAUDE_SRC"/rules/* "$CLAUDE_HOME/rules/"
 cp -R "$CLAUDE_SRC"/skills/* "$CLAUDE_HOME/skills/"
 cp "$CLAUDE_SRC"/workflows/* "$CLAUDE_HOME/workflows/"
 
@@ -62,8 +64,16 @@ env -u CLAUDE_CONFIG_DIR pnpm dlx skills add kepano/obsidian-skills \
   --skill obsidian-cli --skill obsidian-markdown --skill obsidian-bases -g -a claude-code -y
 # writing-great-skills is gone upstream - writing-for-agents is its successor
 env -u CLAUDE_CONFIG_DIR pnpm dlx skills add mattpocock/skills \
-  --skill grill-me --skill grill-with-docs --skill resolving-merge-conflicts --skill writing-for-agents \
+  --skill grill-with-docs --skill resolving-merge-conflicts --skill writing-for-agents \
+  --skill retro --skill teach --skill wait-what \
   -g -a claude-code -y
+env -u CLAUDE_CONFIG_DIR pnpm dlx skills add yizhiyanhua-ai/fireworks-tech-graph --skill fireworks-tech-graph -g -a claude-code -y
+env -u CLAUDE_CONFIG_DIR pnpm dlx skills add will-ness-ai/skills --skill code-story -g -a claude-code -y
+
+# A mod lands in <dir>/.claude/skills, so -d $HOME makes it user-level.
+echo "Installing the jev-skill-suggestion mod"
+env -u CLAUDE_CONFIG_DIR pnpm dlx claude-code-templates@latest -d "$HOME" \
+  --mod productivity/jev-skill-suggestion -y
 
 echo "Downloading the browser used by agent-browser"
 agent-browser install
@@ -86,15 +96,22 @@ echo "Adding plugin marketplaces"
 # which has not happened yet when fresh.sh runs this.
 claude plugin marketplace add anthropics/claude-plugins-official
 claude plugin marketplace add backnotprop/plannotator
+claude plugin marketplace add anthropics/claude-plugins-community
 claude plugin marketplace add grixu/cc-toolkit
-claude plugin marketplace add simple10/agents-observe
 claude plugin marketplace add muratcankoylan/Agent-Skills-for-Context-Engineering
 claude plugin marketplace add bartekpucek/miodkuj
+claude plugin marketplace add saurabhkumar8112/cyclomatic-complexity-skill
+claude plugin marketplace add tamaratran/fast-jev-compaction
+claude plugin marketplace add honojs/skills
+claude plugin marketplace add cathrynlavery/diagram-design
+claude plugin marketplace add sarthakrastogi/agent-engineer
+claude plugin marketplace add EveryInc/compound-writing
 
 echo "Installing plugins"
 claude plugin install plannotator@plannotator -s user -y
-claude plugin install skill-creator@claude-plugins-official -s user -y
-claude plugin install typescript-lsp@claude-plugins-official -s user -y
+claude plugin install fast-jev-compaction@fast-jev-compaction -s user -y
+claude plugin install stop-sound@cc-toolkit -s user -y
+claude plugin install code-review@cc-toolkit -s user -y
 
 # ---------------------------------------------------------------------------
 
