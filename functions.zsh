@@ -155,7 +155,9 @@ ccz() {
 }
 
 cx() {
-    _cc_launch_session "cx" "codex --yolo" "$@"
+    # --no-daemon: hooks then run in this pane's process and see its TMUX_PANE;
+    # the shared daemon would hand them the env of whoever started it.
+    _cc_launch_session "cx" "codex --no-daemon --yolo" "$@"
 }
 
 # ---------------------------------------------------------
