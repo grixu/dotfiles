@@ -70,11 +70,6 @@ env -u CLAUDE_CONFIG_DIR pnpm dlx skills add mattpocock/skills \
 env -u CLAUDE_CONFIG_DIR pnpm dlx skills add yizhiyanhua-ai/fireworks-tech-graph --skill fireworks-tech-graph -g -a claude-code -y
 env -u CLAUDE_CONFIG_DIR pnpm dlx skills add will-ness-ai/skills --skill code-story -g -a claude-code -y
 
-# A mod lands in <dir>/.claude/skills, so -d $HOME makes it user-level.
-echo "Installing the jev-skill-suggestion mod"
-env -u CLAUDE_CONFIG_DIR pnpm dlx claude-code-templates@latest -d "$HOME" \
-  --mod productivity/jev-skill-suggestion -y
-
 echo "Downloading the browser used by agent-browser"
 agent-browser install
 
@@ -101,7 +96,6 @@ claude plugin marketplace add grixu/cc-toolkit
 claude plugin marketplace add muratcankoylan/Agent-Skills-for-Context-Engineering
 claude plugin marketplace add bartekpucek/miodkuj
 claude plugin marketplace add saurabhkumar8112/cyclomatic-complexity-skill
-claude plugin marketplace add tamaratran/fast-jev-compaction
 claude plugin marketplace add honojs/skills
 claude plugin marketplace add cathrynlavery/diagram-design
 claude plugin marketplace add sarthakrastogi/agent-engineer
@@ -109,7 +103,8 @@ claude plugin marketplace add EveryInc/compound-writing
 
 echo "Installing plugins"
 claude plugin install plannotator@plannotator -s user -y
-claude plugin install fast-jev-compaction@fast-jev-compaction -s user -y
+claude plugin install fast-jev-compaction@cc-toolkit -s user -y
+claude plugin install jev-skill-suggestion@cc-toolkit -s user -y
 claude plugin install stop-sound@cc-toolkit -s user -y
 claude plugin install code-review@cc-toolkit -s user -y
 
