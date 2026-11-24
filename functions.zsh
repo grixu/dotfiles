@@ -72,8 +72,12 @@ _cc_launch_session() {
     local -a cmd=( ${=ccs_base_cmd} "${ccs_extra_args[@]}" )
 
     # Zagnieżdżenie tmuxa w tmuxie i tak by się nie powiodło — w istniejącej
-    # sesji odpalamy ccs wprost w bieżącym panelu.
-    if [[ -n "$TMUX" ]]; then
+    # sesji odpalamy ccs wprost w bieżącym panelu. Terminal Herdr (HC_TERMINAL_ID)
+    # sam przeżywa zamknięcie okna, więc tmux byłby tam zbędną warstwą.
+    if [[ -n "$TMUX" || -n "$HC_TERMINAL_ID" ]]; then
+        # Herdr's sidebar and agent-deck read the account from this label; the
+        # process tree can't tell work from work2 once ccs has exec'd claude.
+        [[ -n "$HC_TERMINAL_ID" ]] && hc label "$HC_TERMINAL_ID" "agent.profile=$profile_prefix" >/dev/null 2>&1
         "${cmd[@]}"
         return
     fi
