@@ -114,6 +114,6 @@ export PATH="/Users/mateusz/.local/bin:$PATH"
 
 # pnpm
 export PNPM_HOME="/Users/mateusz/Library/pnpm"
-# pnpm installs global bins directly in $PNPM_HOME (not $PNPM_HOME/bin).
-# $PNPM_HOME is added to PATH via path.zsh.
+# pnpm 11 installs global bins in $PNPM_HOME/bin, not $PNPM_HOME itself.
+# $PNPM_HOME/bin is added to PATH via path.zsh.
 # pnpm end
