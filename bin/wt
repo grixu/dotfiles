@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 #
 # wt — create a git worktree next to the repo root, seed it with local
-#      (gitignored) files, then run `pnpm install`.
+#      (gitignored) files and the zvec-grep index, then run `pnpm install`.
+#      With no index to copy but a zvec_grep MCP server set up for the repo
+#      (code-index plugin), it builds one in the background instead.
 #
 # Usage:
 #   wt <dir-name> [branch-name]
@@ -25,6 +27,7 @@ BASE_REF="${WT_BASE:-origin/main}"
 LOCAL_FILES=(
   "CLAUDE.local.md"
   ".claude/settings.local.json"
+  ".zgignore"
 )
 
 die() { printf 'wt: %s\n' "$1" >&2; exit 1; }
@@ -88,6 +91,55 @@ for file in "${LOCAL_FILES[@]}"; do
     echo "    - $file (not found, skipped)"
   fi
 done
+
+# The zvec_grep MCP server is registered at local scope, which Claude Code
+# keys on the main checkout in each config dir (one per ccs instance).
+zvec_server_env() {
+  local main_root config
+  main_root="$(dirname "$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir)")"
+  for config in "${CLAUDE_CONFIG_DIR:-}/.claude.json" "$HOME"/.ccs/instances/*/.claude.json "$HOME/.claude.json"; do
+    [[ -f "$config" ]] || continue
+    jq -er --arg p "$main_root" \
+      '.projects[$p].mcpServers.zvec_grep // empty | .env // {} | [.ZVEC_GREP_EMBEDDING // "", .ZG_INDEX_ARGS // ""] | @tsv' \
+      "$config" 2>/dev/null && return 0
+  done
+  return 1
+}
+
+find_index_guard() {
+  [[ -n "${WT_INDEX_GUARD:-}" ]] && { echo "$WT_INDEX_GUARD"; return; }
+  # shellcheck disable=SC2012 # plugin cache paths have no spaces or newlines
+  ls -d "$HOME"/.ccs/instances/*/plugins/cache/cc-toolkit/code-index/*/scripts/index-guard.sh \
+        "$HOME"/.claude/plugins/cache/cc-toolkit/code-index/*/scripts/index-guard.sh 2>/dev/null \
+    | awk -F/ '{ print $(NF-2) "\t" $0 }' | sort -t$'\t' -k1,1V | tail -1 | cut -f2
+}
+
+echo "==> zvec-grep index"
+if [[ -d "$repo_root/.zvec-grep" ]] \
+   && ! zg --status "$repo_root" --color never 2>/dev/null | grep -q 'index not configured'; then
+  # -c clones on APFS: the index costs no time or space until it diverges.
+  cp -cR "$repo_root/.zvec-grep" "$worktree_path/.zvec-grep" 2>/dev/null \
+    || cp -R "$repo_root/.zvec-grep" "$worktree_path/.zvec-grep"
+  echo "    + .zvec-grep (copied)"
+elif server_env="$(zvec_server_env)"; then
+  IFS=$'\t' read -r index_model index_args <<<"$server_env"
+  guard="$(find_index_guard)"
+  if [[ -z "$guard" || ! -x "$guard" ]]; then
+    echo "    ! configured, but the code-index plugin's index-guard.sh was not found; run /code-index:setup rebuild in the worktree"
+  else
+    tmp_dir="${TMPDIR:-/tmp}"
+    log="${tmp_dir%/}/zg-index-$worktree_name-$(date +%Y%m%d-%H%M%S).log"
+    build_args=()
+    [[ -n "$index_model" ]] && build_args+=(--embedding "$index_model")
+    # shellcheck disable=SC2206 # ZG_INDEX_ARGS is a space-separated option list
+    [[ -n "$index_args" ]] && build_args+=($index_args)
+    ZG_INDEX_LOG="$log" nohup "$guard" "$worktree_path" "${build_args[@]}" >/dev/null 2>&1 &
+    disown
+    echo "    + building in the background (${index_model:-default model}), log: $log"
+  fi
+else
+  echo "    - not configured for this repository, skipped"
+fi
 
 if [[ -f "$worktree_path/package.json" ]]; then
   echo "==> Running pnpm install"
