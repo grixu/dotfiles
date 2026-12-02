@@ -61,6 +61,10 @@ alias flush-redis="redis-cli FLUSHALL"
 alias code='open -a "/Applications/Visual Studio Code.app" "`pwd`"'
 alias code-insiders='open -a "/Applications/Visual Studio Code - Insiders.app" "`pwd`"'
 
+# 1Password service accounts
+alias opa="_op_sa ALOKAI Agentic"
+alias opp="_op_sa PRIV Agentic"
+
 # Agent session analysis
 alias rungraph='RUNGRAPH_CLAUDE_PROJECTS=$HOME/.ccs/shared/context-groups/mg/projects pnpm dlx rungraph'
 # single quotes: the token is read from 1Password on each call, not at shell startup

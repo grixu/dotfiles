@@ -250,3 +250,22 @@ ccsync() {
 
     git -C "$DOTFILES" status --short claude
 }
+
+# ---------------------------------------------------------
+# 1Password CLI on a service account: `_op_sa ALOKAI Agentic item list` runs op
+# with OP_SERVICE_ACCOUNT_TOKEN taken from OP_SERVICE_ACCOUNT_TOKEN_ALOKAI.
+# ---------------------------------------------------------
+_op_sa() {
+    local token_var="OP_SERVICE_ACCOUNT_TOKEN_$1" vault="$2"
+    shift 2
+    if [[ -z "${(P)token_var}" ]]; then
+        echo "$token_var is not set" >&2
+        return 1
+    fi
+    # Service accounts reject item/document lookups without a vault, and op has
+    # no env var for a default one; other commands (vault list, whoami) reject --vault.
+    if [[ -n "$vault" && "$1" == (item|document) && "$2" != template && "${(j: :)@}" != *--vault* ]]; then
+        set -- "$@" --vault "$vault"
+    fi
+    OP_SERVICE_ACCOUNT_TOKEN="${(P)token_var}" OP_FORMAT=json op "$@"
+}
