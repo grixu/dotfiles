@@ -132,10 +132,15 @@ zvec_server_env() {
 
 find_index_guard() {
   [[ -n "${WT_INDEX_GUARD:-}" ]] && { echo "$WT_INDEX_GUARD"; return; }
+  local cached
+  # ls exits 1 when any glob is unmatched, which pipefail would turn into an
+  # error, so its status is dropped.
   # shellcheck disable=SC2012 # plugin cache paths have no spaces or newlines
-  ls -d "$HOME"/.ccs/instances/*/plugins/cache/cc-toolkit/code-index/*/scripts/index-guard.sh \
+  cached="$(ls -d "$HOME"/.ccs/instances/*/plugins/cache/cc-toolkit/code-index/*/scripts/index-guard.sh \
         "$HOME"/.claude/plugins/cache/cc-toolkit/code-index/*/scripts/index-guard.sh 2>/dev/null \
-    | awk -F/ '{ print $(NF-2) "\t" $0 }' | sort -t$'\t' -k1,1V | tail -1 | cut -f2
+    | awk -F/ '{ print $(NF-2) "\t" $0 }' | sort -t$'\t' -k1,1V | tail -1 | cut -f2 || true)"
+  # A plugin installed straight from the marketplace checkout has no cache copy.
+  echo "${cached:-$HOME/.claude/plugins/marketplaces/cc-toolkit/plugins/code-index/scripts/index-guard.sh}"
 }
 
 echo "==> zvec-grep index"
