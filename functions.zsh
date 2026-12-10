@@ -126,15 +126,20 @@ ccw() {
 }
 
 ccw2() {
-    _cc_launch_session "work2" "_cc_ccs_work2 --dangerously-skip-permissions" "$@"
+    _cc_launch_session "work2" "_cc_ccs_oauth work2 vi5b52ozrqoknv73x6b3eki4k4 --dangerously-skip-permissions" "$@"
 }
 
-# Profil work2 jedzie na rocznym tokenie OAuth zamiast /login. Czytamy go z 1Password
-# dopiero w panelu, żeby nie trafił do polecenia tmux ani listy procesów.
-_cc_ccs_work2() {
-    local token
-    token=$(op read --account alokai.1password.com 'op://Console/wq46taxxpiobd5omnyaaoxyr4u/notesPlain') || return
-    CLAUDE_CODE_OAUTH_TOKEN="$token" ccs work2 "$@"
+ccw3() {
+    _cc_launch_session "work3" "_cc_ccs_oauth work3 6uk4wansw3f554nkjddsuqddbm --dangerously-skip-permissions" "$@"
+}
+
+# Profile work2 i work3 jadą na rocznych tokenach OAuth zamiast /login. Czytamy je z 1Password
+# dopiero w panelu, żeby nie trafiły do polecenia tmux ani listy procesów.
+_cc_ccs_oauth() {
+    local profile="$1" item_id="$2" token
+    shift 2
+    token=$(opa read "op://Agentic/$item_id/notesPlain") || return
+    CLAUDE_CODE_OAUTH_TOKEN="$token" ccs "$profile" "$@"
 }
 
 ccp() {
