@@ -153,9 +153,10 @@ done
 
 # The zvec_grep MCP server is registered at local scope, which Claude Code
 # keys on the main checkout in each config dir (one per ccs instance).
+main_root="$(dirname "$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir)")"
+
 zvec_server_env() {
-  local main_root config
-  main_root="$(dirname "$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir)")"
+  local config
   for config in "${CLAUDE_CONFIG_DIR:-}/.claude.json" "$HOME"/.ccs/instances/*/.claude.json "$HOME/.claude.json"; do
     [[ -f "$config" ]] || continue
     jq -er --arg p "$main_root" \
@@ -178,13 +179,22 @@ find_index_guard() {
   echo "${cached:-$HOME/.claude/plugins/marketplaces/cc-toolkit/plugins/code-index/scripts/index-guard.sh}"
 }
 
+has_index() {
+  [[ -d "$1/.zvec-grep" ]] \
+    && ! zg --status "$1" --color never 2>/dev/null | grep -q 'index not configured'
+}
+
 echo "==> zvec-grep index"
-if [[ -d "$repo_root/.zvec-grep" ]] \
-   && ! zg --status "$repo_root" --color never 2>/dev/null | grep -q 'index not configured'; then
+# wt may run from a worktree without its own index; the main checkout's still beats a fresh build.
+index_source=""
+for candidate in "$repo_root" "$main_root"; do
+  if has_index "$candidate"; then index_source="$candidate"; break; fi
+done
+if [[ -n "$index_source" ]]; then
   # -c clones on APFS: the index costs no time or space until it diverges.
-  cp -cR "$repo_root/.zvec-grep" "$worktree_path/.zvec-grep" 2>/dev/null \
-    || cp -R "$repo_root/.zvec-grep" "$worktree_path/.zvec-grep"
-  echo "    + .zvec-grep (copied)"
+  cp -cR "$index_source/.zvec-grep" "$worktree_path/.zvec-grep" 2>/dev/null \
+    || cp -R "$index_source/.zvec-grep" "$worktree_path/.zvec-grep"
+  echo "    + .zvec-grep (copied from $index_source)"
 elif server_env="$(zvec_server_env)"; then
   IFS=$'\t' read -r index_model index_args <<<"$server_env"
   guard="$(find_index_guard)"
