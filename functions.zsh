@@ -257,10 +257,10 @@ ccsync() {
 }
 
 # ---------------------------------------------------------
-# 1Password CLI on a service account: `_op_sa ALOKAI Agentic item list` runs op
+# 1Password CLI on a service account: `op_sa ALOKAI Agentic item list` runs op
 # with OP_SERVICE_ACCOUNT_TOKEN taken from OP_SERVICE_ACCOUNT_TOKEN_ALOKAI.
 # ---------------------------------------------------------
-_op_sa() {
+op_sa() {
     local token_var="OP_SERVICE_ACCOUNT_TOKEN_$1" vault="$2"
     shift 2
     if [[ -z "${(P)token_var}" ]]; then
