@@ -31,7 +31,8 @@
 
 set -euo pipefail
 
-# Local, gitignored files copied into every new worktree. Add more freely.
+# Local, gitignored files copied from the main checkout into every new worktree,
+# since a linked worktree's copies may be stale. Add more freely.
 LOCAL_FILES=(
   "CLAUDE.local.md"
   ".claude/settings.local.json"
@@ -82,7 +83,8 @@ repo_root="$(git rev-parse --show-toplevel)"
 main_record=""
 IFS= read -r -d '' main_record < <(git worktree list --porcelain -z) || true
 [[ "$main_record" == "worktree "* ]] || die "cannot determine main worktree"
-repo_name="$(basename "${main_record#worktree }")"
+main_root="${main_record#worktree }"
+repo_name="$(basename "$main_root")"
 
 worktree_name="$repo_name-${name//\//-}"
 worktree_path="$(dirname "$repo_root")/$worktree_name"
@@ -140,7 +142,7 @@ fi
 
 echo "==> Copying local files"
 for file in "${LOCAL_FILES[@]}"; do
-  src="$repo_root/$file"
+  src="$main_root/$file"
   dest="$worktree_path/$file"
   if [[ -e "$src" ]]; then
     mkdir -p "$(dirname "$dest")"
@@ -153,8 +155,6 @@ done
 
 # The zvec_grep MCP server is registered at local scope, which Claude Code
 # keys on the main checkout in each config dir (one per ccs instance).
-main_root="$(dirname "$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir)")"
-
 zvec_server_env() {
   local config
   for config in "${CLAUDE_CONFIG_DIR:-}/.claude.json" "$HOME"/.ccs/instances/*/.claude.json "$HOME/.claude.json"; do
