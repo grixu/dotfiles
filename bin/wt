@@ -6,13 +6,13 @@
 #      (code-index plugin), it builds one in the background instead.
 #
 # Usage:
-#   wt <name> [-b|--base <ref>] [--branch <branch>]
+#   wt <name> [--base <ref>] [--branch <branch>]
 #
 #   <name>             Short name of the new worktree. The directory is
 #                      created as a sibling of the repository root, named
 #                      <repo>-<name> (slashes in <name> become dashes).
-#   -b, --base <ref>   Where a new branch is cut from. Defaults to
-#                      origin/main. A <remote>/<branch> ref is fetched
+#   --base <ref>       Where a new branch is cut from. Defaults to origin's
+#                      default branch. A <remote>/<branch> ref is fetched
 #                      first; anything else (local branch, tag, SHA) is
 #                      used as it is.
 #   --branch <branch>  Branch to check out. Defaults to <name> prefixed with
@@ -23,10 +23,10 @@
 #                      Otherwise a new branch is cut from the base.
 #
 # Example (run from anywhere inside a repo at ~/code/app):
-#   wt feature-login                -> ~/code/app-feature-login  on feat/feature-login from origin/main
+#   wt feature-login                -> ~/code/app-feature-login  on feat/feature-login
 #   wt fix/api/login                -> ~/code/app-fix-api-login  on fix/api/login
-#   wt login -b origin/release-2.0  -> ~/code/app-login          on feat/login from origin/release-2.0
-#   wt stacked -b feat/login        -> ~/code/app-stacked        on feat/stacked from local feat/login
+#   wt login --base origin/release-2.0  -> ~/code/app-login      on feat/login from origin/release-2.0
+#   wt stacked --base feat/login    -> ~/code/app-stacked        on feat/stacked from local feat/login
 #   wt review --branch pr-42        -> ~/code/app-review         on pr-42
 
 set -euo pipefail
@@ -41,17 +41,16 @@ LOCAL_FILES=(
 
 die() { printf 'wt: %s\n' "$1" >&2; exit 1; }
 
-usage="usage: wt <name> [-b|--base <ref>] [--branch <branch>]"
+usage="usage: wt <name> [--base <ref>] [--branch <branch>]"
 
 name=""
-base_ref="origin/main"
-base_given=0
+base_ref=""
 branch_name=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    -b|--base)
-      [[ -n "${2:-}" ]] || die "$1 needs a ref"
-      base_ref="$2"; base_given=1; shift 2 ;;
+    --base)
+      [[ -n "${2:-}" ]] || die "--base needs a ref"
+      base_ref="$2"; shift 2 ;;
     --branch)
       [[ -n "${2:-}" ]] || die "--branch needs a branch name"
       branch_name="$2"; shift 2 ;;
@@ -86,6 +85,11 @@ IFS= read -r -d '' main_record < <(git worktree list --porcelain -z) || true
 main_root="${main_record#worktree }"
 repo_name="$(basename "$main_root")"
 
+# A bare repository has no main checkout to copy local files from.
+local_files_root="$main_root"
+[[ "$(git -C "$main_root" rev-parse --is-inside-work-tree 2>/dev/null)" == true ]] \
+  || local_files_root="$repo_root"
+
 worktree_name="$repo_name-${name//\//-}"
 worktree_path="$(dirname "$repo_root")/$worktree_name"
 
@@ -94,14 +98,20 @@ worktree_path="$(dirname "$repo_root")/$worktree_name"
 # Existing branches are looked up on origin, whatever the base.
 remote="origin"
 
-# A base starting with a remote's name is fetched before use; others are local.
-base_remote=""
-while IFS= read -r r; do
-  [[ "$base_ref" == "$r/"* ]] && base_remote="$r"
-done < <(git remote)
+default_base_ref() {
+  local head target ref
+  head="$(git ls-remote --symref "$remote" HEAD)" || die "failed to query remote $remote"
+  while IFS=$'\t' read -r target ref; do
+    if [[ "$ref" == HEAD && "$target" == 'ref: refs/heads/'* ]]; then
+      echo "$remote/${target#ref: refs/heads/}"
+      return
+    fi
+  done <<<"$head"
+  die "cannot determine default branch for $remote; pass --base <ref>"
+}
 
 warn_base_ignored() {
-  [[ $base_given -eq 1 ]] && echo "wt: branch $branch_name already exists, ignoring --base $base_ref" >&2
+  [[ -n "$base_ref" ]] && echo "wt: branch $branch_name already exists, ignoring --base $base_ref" >&2
   return 0
 }
 
@@ -110,9 +120,14 @@ if git show-ref --verify --quiet "refs/heads/$branch_name"; then
   echo "==> Creating worktree $worktree_path (existing local branch: $branch_name)"
   git worktree add "$worktree_path" "$branch_name"
 else
-  remote_rc=0
-  git ls-remote --exit-code --heads "$remote" "refs/heads/$branch_name" >/dev/null \
-    || remote_rc=$?
+  remote_rc=2
+  if git remote get-url "$remote" >/dev/null 2>&1; then
+    remote_rc=0
+    git ls-remote --exit-code --heads "$remote" "refs/heads/$branch_name" >/dev/null \
+      || remote_rc=$?
+  elif [[ -z "$base_ref" ]]; then
+    die "no remote named $remote; pass --base <ref>"
+  fi
   # 2 means "no matching ref"; anything else is a real failure (e.g. network),
   # which must not silently fall through to creating a duplicate branch.
   [[ $remote_rc -eq 0 || $remote_rc -eq 2 ]] \
@@ -127,6 +142,14 @@ else
     echo "==> Creating worktree $worktree_path (tracking $remote/$branch_name)"
     git worktree add --track -b "$branch_name" "$worktree_path" "$remote/$branch_name"
   else
+    [[ -n "$base_ref" ]] || base_ref="$(default_base_ref)"
+
+    # A base starting with a remote's name is fetched before use; others are local.
+    base_remote=""
+    while IFS= read -r r; do
+      [[ "$base_ref" == "$r/"* ]] && base_remote="$r"
+    done < <(git remote)
+
     if [[ -n "$base_remote" ]]; then
       echo "==> Fetching $base_ref"
       git fetch "$base_remote" "${base_ref#"$base_remote"/}" --quiet \
@@ -142,9 +165,11 @@ fi
 
 echo "==> Copying local files"
 for file in "${LOCAL_FILES[@]}"; do
-  src="$main_root/$file"
+  src="$local_files_root/$file"
   dest="$worktree_path/$file"
-  if [[ -e "$src" ]]; then
+  if [[ -e "$dest" || -L "$dest" ]]; then
+    echo "    - $file (already in the branch, kept)"
+  elif [[ -e "$src" ]]; then
     mkdir -p "$(dirname "$dest")"
     cp -R "$src" "$dest"
     echo "    + $file"
